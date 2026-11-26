@@ -1,0 +1,38 @@
+name: Watch ayo.mn
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # GitHub may run a few minutes late under load
+  workflow_dispatch: {}
+
+concurrency:
+  group: watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # The cache carries "was it down last time" between runs, so one outage
+      # sends one alert plus hourly reminders instead of a message every 10 minutes.
+      - uses: actions/cache/restore@v4
+        with:
+          path: state.json
+          key: watch-state-${{ github.run_id }}
+          restore-keys: watch-state-
+      - name: Check
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          STATE_FILE: state.json
+        run: node check.mjs
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: state.json
+          key: watch-state-${{ github.run_id }}
