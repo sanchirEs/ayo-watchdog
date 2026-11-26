@@ -14,6 +14,7 @@ const API = 'https://electro-back-production.up.railway.app';
 const CERT_WARN_DAYS = 14;    // Let's Encrypt renews at 30 days left; under 14 means renewal is broken
 const DOMAIN_WARN_DAYS = 45;
 const SLOW_MS = 8000;
+const KNOWN_EXPIRY = { 'ayo.mn': '2027-10-25', 'ayocosmetics.mn': '2027-06-15' }; // checked by whois 2026-11-26
 
 const problems = [];   // things that are broken now
 const warnings = [];   // things that will break if nobody acts
@@ -127,7 +128,14 @@ await Promise.all([
   }),
   ...['ayo.mn', 'ayocosmetics.mn'].map(async d => {
     const w = await domainDaysLeft(d);
-    if (w.error) return notes.push(`whois ${d}: ${w.error}`); // registry lookup failing is not an outage
+    if (w.error) {
+      // The .mn registry does not answer GitHub's servers, so fall back to the
+      // last known date. UPDATE KNOWN_EXPIRY AFTER EACH RENEWAL.
+      const date = KNOWN_EXPIRY[d];
+      const days = Math.floor((new Date(date) - Date.now()) / 864e5);
+      if (days < DOMAIN_WARN_DAYS) warnings.push(`Domain ${d} expires ${date} (${days} days, from the date saved in the watchdog) — renew at Datacom, then update KNOWN_EXPIRY in check.mjs`);
+      return notes.push(`${d} expires ${date} (saved date; whois ${w.error})`);
+    }
     if (w.days < DOMAIN_WARN_DAYS) warnings.push(`Domain ${d} expires ${w.date} (${w.days} days) — renew at Datacom`);
     else notes.push(`${d} expires ${w.date}`);
   }),
