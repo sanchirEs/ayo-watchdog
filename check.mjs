@@ -102,6 +102,12 @@ async function telegram(text) {
   if (!res.ok) { console.error('Telegram send failed', res.status); process.exitCode = 2; }
 }
 
+// Proves the alert channel end to end: Actions → Run workflow → tick "test".
+if (process.env.TEST_ALERT === 'true') {
+  await telegram('✅ AYO watchdog test message. If you can read this, outage alerts will reach you.');
+  process.exit(process.exitCode || 0);
+}
+
 // ---- run ---------------------------------------------------------------
 await Promise.all([
   page('Storefront ayo.mn', 'https://ayo.mn/', { mustContain: 'AYO' }),

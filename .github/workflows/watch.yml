@@ -3,7 +3,12 @@ name: Watch ayo.mn
 on:
   schedule:
     - cron: "*/10 * * * *"   # GitHub may run a few minutes late under load
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Send a test Telegram message instead of checking"
+        type: boolean
+        default: false
 
 concurrency:
   group: watch
@@ -30,6 +35,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           STATE_FILE: state.json
+          TEST_ALERT: ${{ inputs.test }}
         run: node check.mjs
       - uses: actions/cache/save@v4
         if: always()
