@@ -2,7 +2,7 @@ name: Watch ayo.mn
 
 on:
   schedule:
-    - cron: "*/10 * * * *"   # GitHub may run a few minutes late under load
+    - cron: "3-59/10 * * * *"   # off the :00 mark, where GitHub is most overloaded; may still run late
   workflow_dispatch:
     inputs:
       test:
